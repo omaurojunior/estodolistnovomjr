@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="transition-colors duration-500">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <title>EsToDoList PRO MAX 14.0 (Login Fix & Stability)</title>
+    <style>
+        /* Estilos Core e Dark Mode */
+        .dark body { background-color: #1f2937; }
+        body { background-color: #f3f4f6; }
+
+        /* Estilos da Barra de Rolagem */
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: var(--primary-color-500, #f87171); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background-color: var(--primary-color-50, #fce7f3); }
+
+        /* Estilos de Cor Dinâmica (CSS Custom Properties - Variáveis) */
+        :root {
+            --primary-color-50: #fef2f2;
+            --primary-color-500: #ef4444;
+            --primary-color-600: #dc2626;
+            --primary-color-900: #7f1d1d;
+        }
+
+        /* Tema Azul */
+        .theme-blue {
+            --primary-color-50: #eff6ff;
+            --primary-color-500: #3b82f6;
+            --primary-color-600: #2563eb;
+            --primary-color-900: #1e3a8a;
+        }
+
+        /* Tema Roxo */
+        .theme-purple {
+            --primary-color-50: #f5f3ff;
+            --primary-color-500: #8b5cf6;
+            --primary-color-600: #7c3aed;
+            --primary-color-900: #4c1d95;
+        }
+
+        /* Classes dinâmicas que usam as variáveis */
+        .bg-primary-50 { background-color: var(--primary-color-50); }
+        .bg-primary-500 { background-color: var(--primary-color-500); }
+        .hover-bg-primary-600:hover { background-color: var(--primary-color-600); }
+        .text-primary-500 { color: var(--primary-color-500); }
+        .focus-ring-primary-300:focus { box-shadow: 0 0 0 4px rgba(var(--primary-color-500-rgb), 0.3); }
+        .border-primary-300 { border-color: rgba(var(--primary-color-500-rgb), 0.5); }
+        .task-due-soon {
+             box-shadow: 0 0 5px 2px rgba(255, 100, 100, 0.5);
+             border-color: #ef4444 !important;
+             background-color: #fee2e2 !important;
+        }
+        .dark .task-due-soon {
+             box-shadow: 0 0 5px 2px rgba(248, 113, 113, 0.5);
+             border-color: #f87171 !important;
+             background-color: #450a0a !important;
+        }
+
+        /* Definição de RGBA para sombras (Tailwind não suporta vars diretamente aqui) */
+        .theme-red { --primary-color-500-rgb: 239, 68, 68; }
+        .theme-blue { --primary-color-500-rgb: 59, 130, 246; }
+        .theme-purple { --primary-color-500-rgb: 139, 92, 246; }
+
+        /* Animações (Mantidas) */
+        @keyframes slide-in-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slide-in-up { animation: slide-in-up 0.4s ease-out; }
+        .priority-high { color: #ef4444; } 
+        .priority-medium { color: #f97316; } 
+        .priority-low { color: #10b981; }
+        .dragging { opacity: 0.5; transform: scale(0.95); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); z-index: 10; border: 2px dashed var(--primary-color-500) !important; }
+        .progress-ring__circle { transition: stroke-dashoffset 0.35s; transform: rotate(-90deg); transform-origin: 50% 50%; }
+        
+        /* Estilos do Perfil na Sidebar */
+        #profile-photo-container {
+            margin: 0 auto;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: white;
+            font-weight: bold;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .profile-edit-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #profile-photo-container:hover .profile-edit-overlay {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pt-10 pb-20 font-sans transition-colors duration-500 theme-red">
+    
+    <div id="auth-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[100] transition-opacity duration-300">
+        <div id="login-container" class="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-sm transition-all duration-500 transform scale-100">
+            <h3 class="text-3xl font-bold mb-6 text-gray-900 dark:text-white text-center">Entrar</h3>
+            <form id="login-form">
+                <input type="text" id="login-username" placeholder="Seu nome de usuário" required 
+                       class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+                
+                <input type="password" id="login-password" placeholder="Sua senha" required 
+                       class="w-full p-3 mb-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+                       
+                <button type="submit" class="w-full py-3 bg-primary-500 text-white font-bold rounded-lg hover-bg-primary-600 transition duration-200 focus:outline-none focus:ring-4 focus-ring-primary-300">Fazer Login</button>
+            </form>
+            <p class="mt-6 text-center text-gray-600 dark:text-gray-400">
+                Não tem conta? 
+                <button id="show-register-btn" class="text-blue-500 hover:text-blue-400 font-semibold transition focus:outline-none">Cadastre-se</button>
+            </p>
+        </div>
+
+        <div id="register-container" class="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-sm transition-all duration-500 transform scale-95 opacity-0 absolute pointer-events-none">
+            <h3 class="text-3xl font-bold mb-6 text-gray-900 dark:text-white text-center">Criar Conta</h3>
+            <form id="register-form">
+                <input type="text" id="register-username" placeholder="Escolha um nome de usuário" required 
+                       class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500">
+                
+                <input type="password" id="register-password" placeholder="Crie uma senha forte (mín 4 chars)" required 
+                       class="w-full p-3 mb-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500">
+                       
+                <button type="submit" class="w-full py-3 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-600 transition duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300">Cadastrar</button>
+            </form>
+            <p class="mt-6 text-center text-gray-600 dark:text-gray-400">
+                Já tem conta? 
+                <button id="show-login-btn" class="text-primary-500 hover:text-primary-600 font-semibold transition focus:outline-none">Fazer Login</button>
+            </p>
+        </div>
+    </div>
+    <div id="notification" class="fixed top-0 left-1/2 transform -translate-x-1/2 p-3 rounded-b-lg shadow-xl z-50 opacity-0 transition-all duration-300 ease-in-out">
+        Mensagem
+    </div>
+
+    <div id="app-container" class="app-container flex max-w-7xl w-full mx-auto justify-center space-x-6 px-4 hidden">
+        
+        <div class="sidebar-user hidden lg:block w-full max-w-xs p-6 rounded-3xl self-start sticky top-10 h-min 
+                    bg-white dark:bg-gray-800 shadow-2xl border border-primary-50 dark:border-gray-700 transition-colors duration-500 text-center">
+            
+            <div id="profile-photo-container" role="button" aria-label="Editar Perfil" tabindex="0" class="focus:outline-none focus:ring-4 focus:ring-blue-300 rounded-full w-24 h-24 bg-primary-500">
+                <span id="profile-initial">U</span>
+                <div class="profile-edit-overlay" id="edit-profile-btn">
+                     <i class="fa-solid fa-camera text-white text-xl"></i>
+                </div>
+            </div>
+            
+            <h2 id="logged-username" class="text-2xl font-bold text-gray-900 dark:text-white mb-2 truncate">Usuário</h2>
+            <p id="profile-bio" class="text-sm text-gray-600 dark:text-gray-400 mb-6 italic min-h-6">
+                Gerenciando minha vida com o EsToDoList!
+            </p>
+            
+            <div class="space-y-3 p-4 rounded-xl border border-primary-300 dark:border-primary-900 bg-primary-50 dark:bg-gray-700 shadow-inner text-left">
+                <div class="flex items-center justify-between text-gray-800 dark:text-gray-200 text-sm">
+                    <span class="flex items-center"><i class="fa-solid fa-calendar-alt w-4 h-4 mr-2 text-primary-500"></i> Membro Desde:</span>
+                    <span id="sidebar-member-since" class="font-medium">Hoje</span>
+                </div>
+                <div class="flex items-center justify-between text-gray-800 dark:text-gray-200 text-sm">
+                    <span class="flex items-center"><i class="fa-solid fa-list-check w-4 h-4 mr-2 text-blue-500"></i> Total de Tarefas:</span>
+                    <span id="sidebar-total-tasks" class="font-medium">0</span>
+                </div>
+            </div>
+
+            <button id="open-archived-btn" class="mt-6 w-full py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition duration-200 shadow-md flex items-center justify-center space-x-2 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300/50">
+                 <i class="fa-solid fa-box-archive w-4 h-4"></i>
+                <span>Ver Arquivadas (<span id="archived-count">0</span>)</span>
+            </button>
+            
+            <button id="logout-btn" class="mt-3 w-full py-2 bg-gray-200 hover:bg-primary-50 text-gray-700 hover:text-primary-500 rounded-lg transition duration-200 shadow-md flex items-center justify-center space-x-2 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-primary-900/50 focus:outline-none focus:ring-4 focus-ring-primary-300">
+                <i class="fa-solid fa-sign-out-alt w-4 h-4"></i>
+                <span>Sair da Conta</span>
+            </button>
+            
+        </div>
+
+        <div id="main-content" class="w-full transition-all duration-500">
+            <div class="bg-white dark:bg-gray-800 p-6 md:p-8 rounded-3xl shadow-2xl w-full transition-colors duration-500">
+            
+                <header class="flex justify-between items-start mb-6 border-b pb-4 border-primary-50 dark:border-gray-700">
+                    <div class="flex flex-col">
+                        <div class="flex items-center space-x-3 mb-1">
+                            <i class="fa-solid fa-clipboard-check text-4xl text-primary-600 dark:text-primary-400"></i>
+                            <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">EsToDoList</h1>
+                        </div>
+                        <p id="current-datetime" class="text-xs text-gray-500 dark:text-gray-400 mt-1"></p>
+                    </div>
+
+                    <div class="flex items-center space-x-3 flex-shrink-0">
+                        <div id="progress-container" class="relative w-12 h-12" title="Progresso Concluído">
+                            <svg class="w-full h-full" viewBox="0 0 36 36">
+                                <circle class="progress-ring__circle" stroke="#e5e7eb" stroke-width="3" fill="none" r="16" cx="18" cy="18"></circle>
+                                <circle id="progress-circle" class="progress-ring__circle" stroke="var(--primary-color-500)" stroke-width="3" fill="none" r="16" cx="18" cy="18" stroke-dasharray="100 100" stroke-dashoffset="100"></circle>
+                            </svg>
+                            <span id="progress-text" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-700 dark:text-white">0%</span>
+                        </div>
+                        
+                        <button id="dark-mode-toggle" class="p-2 rounded-full text-gray-700 dark:text-yellow-400 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition duration-300 focus:outline-none focus:ring-4 focus:ring-gray-300/50" title="Alternar Modo Escuro">
+                            <i class="fa-solid fa-moon w-5 h-5"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="mb-6 flex flex-wrap justify-between items-center gap-4">
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <div class="relative flex-grow min-w-[150px]">
+                            <input type="text" id="search-input" placeholder="Pesquise tarefas..." 
+                                class="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500 focus-ring-primary-300 w-full text-sm transition duration-200">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        
+                        <div class="relative flex-grow min-w-[150px]">
+                            <input type="text" id="tag-search-input" placeholder="Filtrar por Tags (ex: #projeto)" 
+                                class="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 w-full text-sm transition duration-200">
+                            <i class="fa-solid fa-tag absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+
+                        <select id="priority-filter" class="p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-full text-sm focus:ring-2 focus:ring-primary-500 focus-ring-primary-300 transition duration-200">
+                            <option value="all">Prioridade</option>
+                            <option value="high">Alta</option>
+                            <option value="medium">Média</option>
+                            <option value="low">Baixa</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex space-x-2 flex-shrink-0">
+                        <button id="toggle-dashboard-view" data-view="dashboard" class="view-toggle-btn p-2 rounded-full text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 shadow-md transition duration-150 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Dashboard/Métricas">
+                            <i class="fa-solid fa-chart-line w-5 h-5"></i>
+                        </button>
+                        <button id="toggle-list-view" data-view="list" class="view-toggle-btn p-2 rounded-full text-white bg-primary-500 shadow-md transition duration-150 focus:outline-none focus:ring-2 focus-ring-primary-300" title="Ver como Lista">
+                            <i class="fa-solid fa-list-ul w-5 h-5"></i>
+                        </button>
+                        <button id="toggle-kanban-view" data-view="kanban" class="view-toggle-btn p-2 rounded-full text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 shadow-md transition duration-150 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Ver como Kanban">
+                            <i class="fa-solid fa-table-columns w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="list-controls" class="mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex space-x-3">
+                            <select id="sort-filter" class="p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-full text-sm focus:ring-2 focus:ring-blue-500 transition duration-200">
+                                <option value="newest">Recente (Padrão)</option>
+                                <option value="oldest">Mais Antiga</option>
+                                <option value="due-date">Prazo (Mais Próximo)</option>
+                                <option value="a-z">Título (A-Z)</option>
+                                <option value="z-a">Título (Z-A)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex justify-start space-x-2" id="filter-buttons">
+                            <button data-filter="all" class="filter-btn font-semibold py-1 px-3 rounded-full transition duration-150 shadow-md flex items-center text-xs md:text-sm focus:outline-none focus:ring-2 focus-ring-primary-300">
+                                Todos (<span id="count-all" class="ml-1">0</span>)
+                            </button>
+                            <button data-filter="completed" class="filter-btn font-semibold py-1 px-3 rounded-full transition duration-150 flex items-center text-xs md:text-sm focus:outline-none focus:ring-2 focus-ring-primary-300">
+                                Concluído (<span id="count-completed" class="ml-1">0</span>)
+                            </button>
+                            <button data-filter="pending" class="filter-btn font-semibold py-1 px-3 rounded-full transition duration-150 flex items-center text-xs md:text-sm focus:outline-none focus:ring-2 focus-ring-primary-300">
+                                Pendente (<span id="count-pending" class="ml-1">0</span>)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dashboard-view" class="hidden">
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 flex items-center"><i class="fa-solid fa-chart-line mr-2 text-primary-500"></i> Seu Panorama de Produtividade</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="p-5 bg-blue-500 text-white rounded-xl shadow-lg flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-list-check text-3xl mb-2"></i>
+                            <span id="metric-total-tasks" class="text-4xl font-bold">0</span>
+                            <p class="text-sm opacity-90">Total de Tarefas</p>
+                        </div>
+                        <div class="p-5 bg-red-500 text-white rounded-xl shadow-lg flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-fire text-3xl mb-2"></i>
+                            <span id="metric-high-priority" class="text-4xl font-bold">0</span>
+                            <p class="text-sm opacity-90">Alta Prioridade Pendente</p>
+                        </div>
+                        <div class="p-5 bg-emerald-500 text-white rounded-xl shadow-lg flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-trophy text-3xl mb-2"></i>
+                            <span id="metric-completed-today" class="text-4xl font-bold">0</span>
+                            <p class="text-sm opacity-90">Concluídas Hoje</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-gray-50 dark:bg-gray-700 p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Distribuição de Prioridade</h3>
+                        <div class="h-4 bg-gray-200 dark:bg-gray-600 rounded-full flex overflow-hidden">
+                            <div id="chart-high" class="h-full bg-red-500 transition-all duration-500" style="width: 0%;" title="Alta"></div>
+                            <div id="chart-medium" class="h-full bg-orange-500 transition-all duration-500" style="width: 0%;" title="Média"></div>
+                            <div id="chart-low" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%;" title="Baixa"></div>
+                        </div>
+                        <div id="chart-legend" class="flex justify-around text-sm mt-2">
+                             <span class="text-red-500 flex items-center"><i class="fa-solid fa-square mr-1"></i> Alta (<span id="chart-count-high">0</span>)</span>
+                             <span class="text-orange-500 flex items-center"><i class="fa-solid fa-square mr-1"></i> Média (<span id="chart-count-medium">0</span>)</span>
+                             <span class="text-emerald-500 flex items-center"><i class="fa-solid fa-square mr-1"></i> Baixa (<span id="chart-count-low">0</span>)</span>
+                        </div>
+                    </div>
+                    
+                    <div id="dashboard-due-soon" class="mt-8 p-6 bg-yellow-50 dark:bg-gray-700 rounded-xl border border-yellow-300 dark:border-yellow-900 shadow-inner">
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center"><i class="fa-solid fa-hourglass-half mr-2 text-yellow-500"></i> Vencendo em Breve</h3>
+                        <ul id="due-soon-list" class="space-y-2">
+                            <li class="text-gray-500 dark:text-gray-400 italic">Nenhuma tarefa vencendo nas próximas 24h.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="list-view" class="relative overflow-y-auto max-h-[70vh] custom-scrollbar pr-2">
+                    <ul id="task-list" class="space-y-3">
+                        </ul>
+                </div>
+                
+                <div id="kanban-view" class="hidden overflow-x-auto custom-scrollbar pb-4">
+                    <div id="task-kanban-container" class="flex space-x-4 min-w-full">
+                        <div id="col-todo" class="kanban-col flex-shrink-0 w-80 p-4 rounded-xl bg-gray-50 dark:bg-gray-700 shadow-lg border-t-4 border-red-500">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center justify-between">
+                                A Fazer <span class="kanban-count text-xs bg-red-500 text-white rounded-full px-2 py-0.5" data-status="todo">0</span>
+                            </h3>
+                            <div class="kanban-task-list space-y-3 min-h-12" data-status="todo"></div>
+                        </div>
+
+                        <div id="col-doing" class="kanban-col flex-shrink-0 w-80 p-4 rounded-xl bg-gray-50 dark:bg-gray-700 shadow-lg border-t-4 border-blue-500">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center justify-between">
+                                Em Progresso <span class="kanban-count text-xs bg-blue-500 text-white rounded-full px-2 py-0.5" data-status="doing">0</span>
+                            </h3>
+                            <div class="kanban-task-list space-y-3 min-h-12" data-status="doing"></div>
+                        </div>
+
+                        <div id="col-done" class="kanban-col flex-shrink-0 w-80 p-4 rounded-xl bg-gray-50 dark:bg-gray-700 shadow-lg border-t-4 border-emerald-500">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center justify-between">
+                                Concluído <span class="kanban-count text-xs bg-emerald-500 text-white rounded-full px-2 py-0.5" data-status="done">0</span>
+                            </h3>
+                            <div class="kanban-task-list space-y-3 min-h-12" data-status="done"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="archived-view" class="hidden relative overflow-y-auto max-h-[70vh] custom-scrollbar pr-2">
+                    <h2 id="archived-title" class="text-2xl font-bold text-gray-900 dark:text-white mb-4 flex items-center"><i class="fa-solid fa-box-archive mr-2 text-gray-500"></i> Arquivadas</h2>
+                    <p class="text-gray-500 dark:text-gray-400 mb-4">Tarefas que foram removidas da sua lista principal.</p>
+                    <ul id="archived-list" class="space-y-3">
+                        <li class="text-center text-gray-500 dark:text-gray-400 py-10 italic">Nenhuma tarefa arquivada.</li>
+                    </ul>
+                    <button id="close-archived-btn" class="mt-4 py-2 px-4 bg-gray-200 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-300">
+                        Voltar para a Lista
+                    </button>
+                    <button id="permanent-delete-all-btn" class="mt-4 py-2 px-4 bg-red-600 text-white rounded-lg hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-300">
+                        Excluir Permanentemente Todas
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    <div id="fab-group" class="fixed bottom-10 right-10 flex flex-col space-y-4 hidden">
+        <button id="clear-all-btn" class="w-14 h-14 rounded-full bg-primary-500 hover-bg-primary-600 text-white shadow-xl transition duration-300 transform hover:scale-110 focus:outline-none focus:ring-4 focus-ring-primary-300" title="Limpar tarefas concluídas">
+            <i class="fa-solid fa-eraser text-xl"></i>
+        </button>
+        
+        <button id="fab-add-task" class="w-14 h-14 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-xl transition duration-300 transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300" title="Adicionar Nova Tarefa">
+            <i class="fa-solid fa-plus text-xl"></i>
+        </button>
+    </div>
+
+    <div id="add-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <form id="task-form" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl w-full max-w-sm transition-all duration-300 transform scale-95 opacity-0">
+            <h3 class="text-xl font-bold mb-4 text-gray-900 dark:text-white">Adicionar Nova Tarefa</h3>
+            
+            <label for="modal-task-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Título:</label>
+            <input type="text" id="modal-task-input" placeholder="O que precisa ser feito?" required 
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+
+            <label for="modal-description-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição (Opcional):</label>
+            <textarea id="modal-description-input" placeholder="Detalhes, notas, links úteis..." rows="3"
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300 resize-none"></textarea>
+                   
+            <label for="modal-priority-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prioridade:</label>
+            <select id="modal-priority-input" class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+                <option value="medium">Média (Padrão)</option>
+                <option value="high">Alta</option>
+                <option value="low">Baixa</option>
+            </select>
+            
+            <label for="modal-due-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data e Hora de Vencimento (Opcional):</label>
+            <input type="datetime-local" id="modal-due-date" 
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+            
+            <label for="modal-tags-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tags (Separar por vírgula):</label>
+            <input type="text" id="modal-tags-input" placeholder="ex: trabalho, urgente, projeto"
+                   class="w-full p-3 mb-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500">
+            
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="close-modal-btn" class="py-2 px-4 bg-gray-200 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-300">Cancelar</button>
+                <button type="submit" class="py-2 px-4 bg-primary-500 text-white rounded-lg hover-bg-primary-600 transition focus:outline-none focus:ring-2 focus-ring-primary-300">Adicionar</button>
+            </div>
+        </form>
+    </div>
+    
+    <div id="task-details-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div id="details-form" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl w-full max-w-lg transition-all duration-300 transform scale-95 opacity-0">
+            <h3 id="details-title" class="text-2xl font-bold mb-4 text-gray-900 dark:text-white flex items-center justify-between">
+                <span>Detalhes da Tarefa</span>
+                <button type="button" id="edit-task-btn" class="text-blue-500 hover:text-blue-600 focus:outline-none">
+                    <i class="fa-solid fa-pen-to-square text-xl"></i>
+                </button>
+            </h3>
+            
+            <input type="hidden" id="details-task-id">
+            
+            <div class="space-y-3 mb-6 p-4 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Descrição:</p>
+                <p id="details-description" class="text-gray-900 dark:text-white text-base italic break-words min-h-[30px]"></p>
+                
+                <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+                    <span id="details-priority" class="flex items-center"><i class="fa-solid fa-fire w-4 h-4 mr-1"></i> Prioridade: Alta</span>
+                    <span id="details-due-date-display" class="flex items-center"><i class="fa-solid fa-calendar-alt w-4 h-4 mr-1"></i> Vence em: -</span>
+                </div>
+                <div id="details-tags" class="mt-2 flex flex-wrap gap-1"></div>
+            </div>
+            
+            <div class="mb-6">
+                <h4 class="text-lg font-bold text-gray-900 dark:text-white mb-3 flex items-center">
+                    <i class="fa-solid fa-list-check mr-2 text-primary-500"></i> Subtarefas
+                </h4>
+                <div id="subtasks-list" class="space-y-2 custom-scrollbar max-h-40 overflow-y-auto pr-2">
+                    <p id="no-subtasks" class="text-center text-gray-500 dark:text-gray-400 italic">Nenhuma subtarefa adicionada.</p>
+                </div>
+                
+                <form id="add-subtask-form" class="mt-4 flex space-x-2">
+                    <input type="text" id="subtask-input" placeholder="Nova subtarefa..." required
+                           class="flex-grow p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                    <button type="submit" class="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </form>
+            </div>
+            
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="close-details-modal-btn" class="py-2 px-4 bg-gray-200 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-300">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <form id="edit-form" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl w-full max-w-sm transition-all duration-300 transform scale-95 opacity-0">
+            <h3 class="text-xl font-bold mb-4 text-gray-900 dark:text-white">Editar Tarefa</h3>
+            
+            <input type="hidden" id="edit-task-id">
+            
+            <label for="edit-task-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Título:</label>
+            <input type="text" id="edit-task-input" placeholder="O que precisa ser feito?" required 
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+            
+            <label for="edit-description-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição (Opcional):</label>
+            <textarea id="edit-description-input" placeholder="Detalhes, notas, links úteis..." rows="3"
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300 resize-none"></textarea>
+                   
+            <label for="edit-priority-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prioridade:</label>
+            <select id="edit-priority-input" class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+                <option value="medium">Média</option>
+                <option value="high">Alta</option>
+                <option value="low">Baixa</option>
+            </select>
+            
+            <label for="edit-due-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data e Hora de Vencimento (Opcional):</label>
+            <input type="datetime-local" id="edit-due-date" 
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus-ring-primary-300">
+            
+            <label for="edit-tags-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tags (Separar por vírgula):</label>
+            <input type="text" id="edit-tags-input" placeholder="ex: trabalho, urgente, projeto"
+                   class="w-full p-3 mb-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500">
+            
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="close-edit-modal-btn" class="py-2 px-4 bg-gray-200 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-300">Cancelar</button>
+                <button type="submit" class="py-2 px-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition focus:outline-none focus:ring-2 focus:ring-blue-300">Salvar</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="profile-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <form id="profile-form" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl w-full max-w-sm transition-all duration-300 transform scale-95 opacity-0">
+            <h3 class="text-xl font-bold mb-4 text-gray-900 dark:text-white flex items-center">
+                 <i class="fa-solid fa-user-gear mr-2 text-blue-500"></i> Editar Meu Perfil
+            </h3>
+            
+            <label for="profile-display-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mt-4 mb-1">Nome de Exibição:</label>
+            <input type="text" id="profile-display-name" placeholder="Como você quer ser chamado" required 
+                   class="w-full p-3 mb-4 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500">
+                   
+            <label for="profile-bio-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Biografia (Máx. 100 caracteres):</label>
+            <textarea id="profile-bio-input" placeholder="Fale um pouco sobre você..." maxlength="100" rows="3"
+                      class="w-full p-3 mb-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="close-profile-modal-btn" class="py-2 px-4 bg-gray-200 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-300">Cancelar</button>
+                <button type="submit" class="py-2 px-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition focus:outline-none focus:ring-2 focus:ring-blue-300">Salvar Alterações</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function hashPassword(password) {
+            let hash = 0;
+            if (password.length === 0) return hash.toString();
+            for (let i = 0; i < password.length; i++) {
+                const char = password.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0; 
+            }
+            return hash.toString();
+        }
+        
+        // --- FUNÇÕES GERAIS DE MODAL/NOTIFICAÇÃO FORA DA CLASSE ---
+        // Usadas para garantir que o AuthModal possa ser fechado a partir da classe
+
+        function openModal(modalEl, formEl) {
+             modalEl.classList.remove('hidden');
+             modalEl.classList.add('flex');
+             setTimeout(() => {
+                 formEl.classList.remove('scale-95', 'opacity-0');
+                 formEl.classList.add('scale-100', 'opacity-100');
+             }, 50);
+         }
+
+         function closeModal(modalEl, formEl) {
+             formEl.classList.remove('scale-100', 'opacity-100');
+             formEl.classList.add('scale-95', 'opacity-0');
+             setTimeout(() => {
+                 modalEl.classList.remove('flex');
+                 modalEl.classList.add('hidden');
+                 formEl.reset(); // Limpa o formulário após fechar
+             }, 300);
+         }
+         
+         function showNotification(message, success = true) {
+             const notification = document.getElementById('notification');
+             notification.textContent = message;
+             
+             notification.classList.remove('bg-green-500', 'bg-red-500', 'opacity-0', 'scale-y-0', 'shadow-xl');
+             
+             if (success) {
+                 notification.classList.add('bg-green-500', 'text-white');
+             } else {
+                 notification.classList.add('bg-red-500', 'text-white');
+             }
+             
+             notification.classList.remove('opacity-0');
+             
+             setTimeout(() => {
+                 notification.classList.add('opacity-0');
+             }, 3000);
+         }
+
+
+        class AppManager {
+            constructor() {
+                // Estado da aplicação
+                this.currentUser = localStorage.getItem('esTodoListCurrentUser');
+                this.currentView = localStorage.getItem('esTodoListCurrentView') || 'list'; 
+                this.currentFilter = 'all'; 
+                this.priorityFilter = 'all'; 
+                this.currentSort = 'newest'; 
+                this.tagsFilter = ''; 
+                this.tasks = []; 
+                this.nextTaskId = 1;
+                this.userData = null; 
+                this.checkedDueDates = {}; 
+                this.users = JSON.parse(localStorage.getItem('esTodoListUsers')) || {}; 
+                this.currentTheme = localStorage.getItem('esTodoListTheme') || 'red'; 
+
+                // Elementos principais
+                this.appContainer = document.getElementById('app-container');
+                this.fabGroup = document.getElementById('fab-group');
+                this.notification = document.getElementById('notification');
+                this.darkModeToggle = document.getElementById('dark-mode-toggle');
+                
+                // Modais de Autenticação
+                this.authModal = document.getElementById('auth-modal');
+                this.loginContainer = document.getElementById('login-container');
+                this.registerContainer = document.getElementById('register-container');
+
+                // Visões
+                this.listView = document.getElementById('list-view');
+                this.kanbanView = document.getElementById('kanban-view');
+                this.dashboardView = document.getElementById('dashboard-view');
+                this.archivedView = document.getElementById('archived-view');
+                this.listControls = document.getElementById('list-controls');
+
+                // Filtros e Entradas
+                this.taskList = document.getElementById('task-list');
+                this.searchInput = document.getElementById('search-input');
+                this.tagSearchInput = document.getElementById('tag-search-input');
+                this.priorityFilterEl = document.getElementById('priority-filter'); 
+                this.sortFilterEl = document.getElementById('sort-filter'); 
+                
+                // Modais de Tarefa
+                this.addTaskModal = document.getElementById('add-task-modal');
+                this.taskForm = document.getElementById('task-form');
+                this.taskDetailsModal = document.getElementById('task-details-modal');
+                this.editTaskModal = document.getElementById('edit-task-modal');
+                this.profileModal = document.getElementById('profile-modal');
+
+                // Inicialização
+                this.initDarkMode();
+                this.setTheme(this.currentTheme); 
+                this.updateDateTime();
+                setInterval(() => this.updateDateTime(), 1000); 
+                this.initListeners();
+                
+                if (this.currentUser) {
+                    this.loadUserSession(this.currentUser);
+                } else {
+                    this.showAuthModal();
+                }
+            }
+
+            // --- GESTÃO DE TEMA ---
+            setTheme(themeName) {
+                const body = document.body;
+                body.classList.remove('theme-red', 'theme-blue', 'theme-purple');
+                body.classList.add(`theme-${themeName}`);
+                body.classList.add(`theme-${themeName}`); // Adiciona de novo para garantir que a classe de RGB esteja presente
+                this.currentTheme = themeName;
+                localStorage.setItem('esTodoListTheme', themeName);
+                this.updateFilterButtonsStyle();
+            }
+
+            toggleDarkMode() {
+                document.documentElement.classList.toggle('dark');
+                localStorage.setItem('esTodoListDarkMode', document.documentElement.classList.contains('dark'));
+                this.updateDarkModeIcon();
+            }
+
+            initDarkMode() {
+                if (localStorage.getItem('esTodoListDarkMode') === 'true' || 
+                    (!('esTodoListDarkMode' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+                this.updateDarkModeIcon();
+            }
+
+            updateDarkModeIcon() {
+                const isDark = document.documentElement.classList.contains('dark');
+                const icon = this.darkModeToggle.querySelector('i');
+                if (isDark) {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                }
+            }
+
+            // --- GESTÃO DE AUTENTICAÇÃO (CORRIGIDA) ---
+            showAuthModal() {
+                this.authModal.classList.remove('hidden');
+                this.authModal.classList.add('flex');
+            }
+
+            hideAuthModal() {
+                // Fechamento suave do modal
+                this.loginContainer.classList.remove('scale-100', 'opacity-100');
+                this.loginContainer.classList.add('scale-95', 'opacity-0');
+                this.registerContainer.classList.remove('scale-100', 'opacity-100');
+                this.registerContainer.classList.add('scale-95', 'opacity-0');
+                
+                setTimeout(() => {
+                    this.authModal.classList.remove('flex');
+                    this.authModal.classList.add('hidden');
+                    this.loginContainer.classList.remove('absolute', 'pointer-events-none');
+                    this.registerContainer.classList.add('absolute', 'pointer-events-none');
+                }, 300);
+            }
+
+            switchAuthView(toRegister) {
+                const current = toRegister ? this.loginContainer : this.registerContainer;
+                const next = toRegister ? this.registerContainer : this.loginContainer;
+                
+                current.classList.remove('scale-100', 'opacity-100');
+                current.classList.add('scale-95', 'opacity-0', 'absolute', 'pointer-events-none');
+                
+                setTimeout(() => {
+                    current.classList.add('hidden');
+                    next.classList.remove('hidden', 'opacity-0', 'scale-95', 'absolute', 'pointer-events-none');
+                    next.classList.add('opacity-100', 'scale-100');
+                }, 300);
+            }
+
+            handleRegister(e) {
+                e.preventDefault();
+                const username = document.getElementById('register-username').value.trim().toLowerCase();
+                const password = document.getElementById('register-password').value;
+
+                if (username.length < 3 || password.length < 4) {
+                    showNotification('Usuário/senha inválidos (mín. 3/4 caracteres).', false);
+                    return;
+                }
+
+                if (this.users[username]) {
+                    showNotification('Usuário já existe!', false);
+                    return;
+                }
+
+                this.users[username] = {
+                    passwordHash: hashPassword(password),
+                    memberSince: Date.now(),
+                    displayName: username.charAt(0).toUpperCase() + username.slice(1),
+                    bio: null,
+                };
+                localStorage.setItem('esTodoListUsers', JSON.stringify(this.users));
+                showNotification('Cadastro realizado com sucesso! Faça login.', true);
+                this.switchAuthView(false); // Volta para o login
+            }
+
+            handleLogin(e) {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value.trim().toLowerCase();
+                const password = document.getElementById('login-password').value;
+                const passwordHash = hashPassword(password);
+
+                if (this.users[username] && this.users[username].passwordHash === passwordHash) {
+                    localStorage.setItem('esTodoListCurrentUser', username);
+                    this.currentUser = username;
+                    showNotification(`Bem-vindo de volta, ${this.users[username].displayName || username}!`, true);
+                    
+                    // CRÍTICO: Chamar a função de carregamento da sessão para inicializar o app
+                    this.loadUserSession(username);
+                } else {
+                    showNotification('Usuário ou senha inválidos.', false);
+                }
+            }
+
+            handleLogout() {
+                if (confirm('Tem certeza que deseja sair?')) {
+                    localStorage.removeItem('esTodoListCurrentUser');
+                    this.currentUser = null;
+                    this.userData = null;
+                    this.tasks = [];
+                    this.appContainer.classList.add('hidden');
+                    showNotification('Sessão encerrada.', true);
+                    window.location.reload(); 
+                }
+            }
+            
+            // CRÍTICO: Função de carregamento da sessão
+            loadUserSession(username) {
+                this.userData = this.users[username];
+                this.loadInitialData();
+                this.loadAppState();
+                this.initApp();
+                this.checkDueDates();
+                setInterval(this.checkDueDates.bind(this), 60000); 
+                this.updateSidebarUI();
+                this.hideAuthModal(); // Esconde o modal APÓS o carregamento dos dados
+            }
+
+            initApp() {
+                this.appContainer.classList.remove('hidden');
+                this.fabGroup.classList.remove('hidden');
+                this.render(); 
+            }
+            
+            // --- GESTÃO DE DADOS E ESTADO ---
+            saveTasks() {
+                if (this.currentUser) {
+                    localStorage.setItem(`esTodoListTasks_${this.currentUser}`, JSON.stringify(this.tasks));
+                }
+            }
+            
+            saveAppState() {
+                if (!this.currentUser) return;
+                const state = {
+                    currentFilter: this.currentFilter,
+                    priorityFilter: this.priorityFilterEl.value,
+                    currentSort: this.sortFilterEl.value,
+                    tagsFilter: this.tagSearchInput.value,
+                    currentView: this.currentView 
+                };
+                localStorage.setItem(`esTodoListAppState_${this.currentUser}`, JSON.stringify(state));
+                localStorage.setItem('esTodoListCurrentView', this.currentView);
+            }
+
+            loadAppState() {
+                if (!this.currentUser) return;
+                const savedState = localStorage.getItem(`esTodoListAppState_${this.currentUser}`);
+                
+                if (savedState) {
+                    const state = JSON.parse(savedState);
+                    this.currentView = state.currentView || 'list'; 
+                    this.currentFilter = state.currentFilter || 'all';
+                    this.priorityFilter = state.priorityFilter || 'all';
+                    this.currentSort = state.currentSort || 'newest'; 
+                    this.tagsFilter = state.tagsFilter || '';
+
+                    this.priorityFilterEl.value = this.priorityFilter;
+                    this.sortFilterEl.value = this.currentSort; 
+                    this.tagSearchInput.value = this.tagsFilter;
+                    
+                    this.toggleView(this.currentView, true); 
+
+                    const filterButton = document.querySelector(`.filter-btn[data-filter="${this.currentFilter}"]`);
+                    if (filterButton && (this.currentView === 'list' || this.currentView === 'archived')) {
+                        this.setFilter({ currentTarget: filterButton }, true); 
+                    } else if (this.currentView === 'list') {
+                        this.currentFilter = 'all';
+                    }
+                } else {
+                     this.toggleView(this.currentView, true);
+                }
+            }
+
+            loadInitialData() {
+                this.tasks = JSON.parse(localStorage.getItem(`esTodoListTasks_${this.currentUser}`)) || [];
+                
+                let hasNewFields = false;
+                this.tasks = this.tasks.map(t => {
+                    if (!t.timestamp) { t.timestamp = Date.now(); hasNewFields = true; }
+                    if (typeof t.dueDate === 'undefined') { t.dueDate = ''; hasNewFields = true; }
+                    if (typeof t.tags === 'undefined') { t.tags = []; hasNewFields = true; } 
+                    if (typeof t.description === 'undefined') { t.description = ''; hasNewFields = true; } 
+                    if (typeof t.subtasks === 'undefined') { t.subtasks = []; hasNewFields = true; } 
+                    if (typeof t.status === 'undefined') { t.status = t.completed ? 'done' : 'todo'; }
+                    if (typeof t.archived === 'undefined') { t.archived = false; hasNewFields = true; } 
+                    
+                    t.completed = t.status === 'done'; 
+                    return t;
+                });
+
+                if (hasNewFields) { this.saveTasks(); }
+
+                this.nextTaskId = this.tasks.length > 0 ? Math.max(...this.tasks.map(t => t.id)) + 1 : 1;
+                
+                 if (this.tasks.length === 0) {
+                     const tomorrow = this.getInitialDueDate(1); 
+                     const yesterday = this.getInitialDueDate(-0.5); 
+                     this.tasks = [
+                        { id: 1, text: `Implementar a feature de Dashboard para ${this.currentUser}`, completed: false, priority: 'high', timestamp: Date.now() - 5000000, dueDate: tomorrow, tags: ['sistema', 'urgente'], description: 'Concluir todas as métricas e o gráfico de distribuição de prioridade.', subtasks: [{id:1, text:'Criar HTML do Dashboard', completed:true}, {id:2, text:'Calcular métricas', completed:false}], status: 'doing', archived: false },
+                        { id: 2, text: 'Revisar a lógica de Drag & Drop do Kanban', completed: false, priority: 'medium', timestamp: Date.now() - 3000000, dueDate: yesterday, tags: ['sistema', 'teste'], description: 'Certificar que tarefas concluídas não possam ser movidas para To Do ou Doing.', subtasks: [], status: 'todo', archived: false }, 
+                        { id: 3, text: 'Comprar pão e leite. #mercado', completed: true, priority: 'low', timestamp: Date.now() - 1000000, dueDate: this.getInitialDueDate(-1), tags: ['casa'], description: 'Lembrar de comprar o pão integral.', subtasks: [], status: 'done', archived: false },
+                        { id: 4, text: 'Tarefa Arquivada Antiga', completed: true, priority: 'low', timestamp: Date.now() - 7000000, dueDate: '', tags: ['lixo'], description: 'Esta tarefa deve aparecer apenas na lixeira.', subtasks: [], status: 'done', archived: true } 
+                    ];
+                    this.nextTaskId = 5;
+                    this.saveTasks();
+                 }
+            }
+
+            // --- GESTÃO DE VISÃO ---
+            toggleView(targetView, skipRender = false) {
+                this.currentView = targetView;
+                localStorage.setItem('esTodoListCurrentView', targetView);
+                
+                this.listView.classList.add('hidden');
+                this.kanbanView.classList.add('hidden');
+                this.dashboardView.classList.add('hidden');
+                this.archivedView.classList.add('hidden');
+                this.listControls.classList.add('hidden');
+                this.fabGroup.classList.remove('hidden'); 
+                
+                switch (targetView) {
+                    case 'list':
+                        this.listView.classList.remove('hidden');
+                        this.listControls.classList.remove('hidden');
+                        break;
+                    case 'kanban':
+                        this.kanbanView.classList.remove('hidden');
+                        break;
+                    case 'dashboard':
+                        this.dashboardView.classList.remove('hidden');
+                        this.fabGroup.classList.add('hidden'); 
+                        break;
+                    case 'archived':
+                        this.archivedView.classList.remove('hidden');
+                        this.fabGroup.classList.add('hidden'); 
+                        break;
+                }
+                
+                document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+                    btn.classList.remove('bg-primary-500', 'text-white');
+                    btn.classList.add('text-gray-700', 'dark:text-gray-200', 'bg-gray-100', 'dark:bg-gray-700');
+                });
+                const activeBtn = document.querySelector(`.view-toggle-btn[data-view="${targetView}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-primary-500', 'text-white');
+                    activeBtn.classList.remove('text-gray-700', 'dark:text-gray-200', 'bg-gray-100', 'dark:bg-gray-700', 'hover:bg-gray-200', 'dark:hover:bg-gray-600');
+                }
+                
+                if (targetView !== 'list' && targetView !== 'archived') {
+                     this.currentFilter = 'all';
+                }
+
+                if (!skipRender) this.render();
+                this.saveAppState();
+            }
+
+            // --- CRUD TAREFAS ---
+            addTask(e) {
+                e.preventDefault();
+                const text = document.getElementById('modal-task-input').value.trim();
+                const description = document.getElementById('modal-description-input').value.trim();
+                const priority = document.getElementById('modal-priority-input').value;
+                const dueDate = document.getElementById('modal-due-date').value;
+                const tagsRaw = document.getElementById('modal-tags-input').value;
+                const tags = tagsRaw ? tagsRaw.split(',').map(tag => tag.trim().toLowerCase()).filter(tag => tag.length > 0) : [];
+                
+                if (!text) return;
+
+                const newTask = {
+                    id: this.nextTaskId++,
+                    text: text,
+                    completed: false,
+                    priority: priority,
+                    timestamp: Date.now(),
+                    dueDate: dueDate,
+                    description: description,
+                    tags: tags,
+                    subtasks: [],
+                    status: 'todo',
+                    archived: false
+                };
+                this.tasks.push(newTask);
+                this.saveTasks();
+                closeModal(this.addTaskModal, this.taskForm);
+                showNotification('Tarefa adicionada!', true);
+                this.render();
+            }
+
+            toggleTaskStatus(taskId) {
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+                if (task) {
+                    if (task.status === 'done') {
+                        task.status = 'todo';
+                        task.completed = false;
+                    } else {
+                        task.status = 'done';
+                        task.completed = true;
+                    }
+                    task.timestamp = Date.now(); 
+                    this.saveTasks();
+                    this.render();
+                    showNotification(task.completed ? 'Tarefa concluída! 🎉' : 'Tarefa reaberta.', task.completed);
+                }
+            }
+
+            startEditTask(taskId) {
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+                if (!task) return;
+
+                // Preenche o modal de edição
+                document.getElementById('edit-task-id').value = task.id;
+                document.getElementById('edit-task-input').value = task.text;
+                document.getElementById('edit-description-input').value = task.description;
+                document.getElementById('edit-priority-input').value = task.priority;
+                document.getElementById('edit-due-date').value = task.dueDate;
+                document.getElementById('edit-tags-input').value = task.tags.join(', ');
+
+                closeModal(this.taskDetailsModal, document.getElementById('details-form'));
+                openModal(this.editTaskModal, document.getElementById('edit-form'));
+            }
+
+            saveEditTask(e) {
+                e.preventDefault();
+                const taskId = document.getElementById('edit-task-id').value;
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+
+                if (task) {
+                    task.text = document.getElementById('edit-task-input').value.trim();
+                    task.description = document.getElementById('edit-description-input').value.trim();
+                    task.priority = document.getElementById('edit-priority-input').value;
+                    task.dueDate = document.getElementById('edit-due-date').value;
+                    const tagsRaw = document.getElementById('edit-tags-input').value;
+                    task.tags = tagsRaw ? tagsRaw.split(',').map(tag => tag.trim().toLowerCase()).filter(tag => tag.length > 0) : [];
+                    
+                    this.saveTasks();
+                    closeModal(this.editTaskModal, document.getElementById('edit-form'));
+                    showNotification('Tarefa atualizada!', true);
+                    this.render();
+                }
+            }
+
+            // --- AÇÕES DE ARQUIVAMENTO/EXCLUSÃO ---
+            archiveTask(taskId) {
+                const taskIndex = this.tasks.findIndex(t => t.id === parseInt(taskId));
+                if (taskIndex > -1) {
+                    if (!confirm('Tem certeza que deseja arquivar esta tarefa? Ela será movida para a Lixeira.')) return;
+                    this.tasks[taskIndex].archived = true;
+                    this.saveTasks();
+                    this.render();
+                    showNotification('Tarefa arquivada com sucesso.', true);
+                }
+            }
+
+            unarchiveTask(taskId) {
+                const taskIndex = this.tasks.findIndex(t => t.id === parseInt(taskId));
+                if (taskIndex > -1) {
+                    this.tasks[taskIndex].archived = false;
+                    this.saveTasks();
+                    this.render();
+                    showNotification('Tarefa restaurada para a lista principal.', true);
+                }
+            }
+
+            deleteTask(taskId, permanent = false) {
+                 const taskIndex = this.tasks.findIndex(t => t.id === parseInt(taskId));
+                 if (taskIndex > -1) {
+                    if (!permanent) { 
+                        this.archiveTask(taskId);
+                        return;
+                    }
+                    
+                    if (!confirm('ATENÇÃO: Você tem certeza que deseja EXCLUIR PERMANENTEMENTE esta tarefa?')) return;
+                    
+                    const taskElement = document.getElementById(`archived-task-${taskId}`);
+                    if (taskElement) {
+                         taskElement.classList.add('opacity-0', 'transform', 'translate-x-full'); 
+                         setTimeout(() => {
+                             this.tasks.splice(taskIndex, 1);
+                             this.saveTasks();
+                             this.renderArchivedList();
+                             showNotification('Tarefa excluída permanentemente.', false);
+                         }, 300);
+                    } else {
+                         this.tasks.splice(taskIndex, 1);
+                         this.saveTasks();
+                         this.renderArchivedList();
+                         showNotification('Tarefa excluída permanentemente.', false);
+                    }
+                 }
+            }
+
+            permanentDeleteAllArchived() {
+                const archivedCount = this.tasks.filter(t => t.archived).length;
+                if (archivedCount === 0) {
+                    showNotification('Não há tarefas arquivadas para excluir.', false);
+                    return;
+                }
+                if (!confirm(`Tem certeza que deseja EXCLUIR PERMANENTEMENTE TODAS as ${archivedCount} tarefas arquivadas? Esta ação não pode ser desfeita.`)) return;
+
+                this.tasks = this.tasks.filter(t => !t.archived);
+                this.saveTasks();
+                this.render(); 
+                showNotification(`${archivedCount} tarefas foram excluídas permanentemente.`, false);
+            }
+
+            clearAllTasks() {
+                const completedTasks = this.tasks.filter(t => t.completed && !t.archived).length;
+                if (completedTasks === 0) {
+                    showNotification('Nenhuma tarefa concluída para limpar.', false);
+                    return;
+                }
+                if (confirm(`Tem certeza que deseja limpar as ${completedTasks} tarefas concluídas? Elas serão arquivadas.`)) {
+                     this.tasks.forEach(t => {
+                         if (t.completed && !t.archived) {
+                             t.archived = true; 
+                         }
+                     });
+                    this.saveTasks();
+                    this.render();
+                    showNotification(`${completedTasks} tarefas concluídas foram arquivadas.`, true);
+                }
+            }
+
+            // --- GESTÃO DE PERFIL ---
+             openProfileModal() {
+                if (!this.userData) return;
+                document.getElementById('profile-display-name').value = this.userData.displayName || '';
+                document.getElementById('profile-bio-input').value = this.userData.bio || '';
+                openModal(this.profileModal, document.getElementById('profile-form'));
+            }
+
+            handleProfileUpdate(e) {
+                e.preventDefault();
+                const displayName = document.getElementById('profile-display-name').value.trim();
+                const bio = document.getElementById('profile-bio-input').value.trim();
+
+                if (this.currentUser) {
+                    this.users[this.currentUser].displayName = displayName;
+                    this.users[this.currentUser].bio = bio;
+                    localStorage.setItem('esTodoListUsers', JSON.stringify(this.users));
+                    this.userData = this.users[this.currentUser]; // Atualiza a referência local
+                    this.updateSidebarUI();
+                    closeModal(this.profileModal, document.getElementById('profile-form'));
+                    showNotification('Perfil atualizado com sucesso!', true);
+                }
+            }
+
+            // --- GESTÃO DE SUBTAREFAS ---
+            addSubtask(e) {
+                e.preventDefault();
+                const input = document.getElementById('subtask-input');
+                const text = input.value.trim();
+                const taskId = document.getElementById('details-task-id').value;
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+
+                if (task && text) {
+                    const newSubtask = {
+                        id: task.subtasks.length > 0 ? Math.max(...task.subtasks.map(st => st.id)) + 1 : 1,
+                        text: text,
+                        completed: false
+                    };
+                    task.subtasks.push(newSubtask);
+                    this.saveTasks();
+                    this.renderSubtasks(task);
+                    input.value = '';
+                    showNotification('Subtarefa adicionada.', true);
+                }
+            }
+
+            toggleSubtaskStatus(taskId, subtaskId) {
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+                const subtask = task ? task.subtasks.find(st => st.id === parseInt(subtaskId)) : null;
+
+                if (subtask) {
+                    subtask.completed = !subtask.completed;
+                    this.saveTasks();
+                    this.renderSubtasks(task);
+                    
+                    const allCompleted = task.subtasks.every(st => st.completed);
+                    if (allCompleted && task.status === 'todo') {
+                        task.status = 'doing'; 
+                        this.saveTasks(); 
+                        this.render(); 
+                    } else if (!allCompleted && task.status === 'doing') {
+                        task.status = 'todo';
+                        this.saveTasks();
+                        this.render();
+                    }
+                }
+            }
+
+            // --- RENDERIZAÇÕES ESPECÍFICAS ---
+            render() {
+                switch (this.currentView) {
+                    case 'list': this.renderTasks(); break;
+                    case 'kanban': this.renderKanban(); break;
+                    case 'dashboard': this.renderDashboard(); break;
+                    case 'archived': this.renderArchivedList(); break;
+                }
+                this.updateTaskProgress();
+                this.updateFilterCounts();
+                this.updateSidebarUI();
+            }
+
+            renderTasks() {
+                if (!this.currentUser) return; 
+
+                this.taskList.innerHTML = '';
+                
+                const filteredTasks = this.filterTasks(); 
+                const sortedTasks = this.sortTasks(filteredTasks);
+
+                if (sortedTasks.length === 0) {
+                    this.taskList.innerHTML = `<li class="text-center text-gray-500 dark:text-gray-400 py-10 italic transition-colors duration-500">Nenhuma tarefa encontrada neste filtro/ordenação.</li>`;
+                    this.saveTasks(); 
+                    return;
+                }
+
+                sortedTasks.forEach(task => {
+                    const isCompleted = task.status === 'done';
+                    const isOverdue = task.dueDate && (new Date(task.dueDate).getTime() < Date.now()) && !isCompleted;
+                    const isDueSoon = task.dueDate && (new Date(task.dueDate).getTime() - Date.now() < 24 * 60 * 60 * 1000 && new Date(task.dueDate).getTime() > Date.now());
+                    
+                    const dueSoonClass = (isDueSoon || isOverdue) && !isCompleted ? 'task-due-soon' : '';
+
+                    const isCompletedClass = isCompleted 
+                        ? 'bg-primary-50 dark:bg-gray-700 border-primary-50 dark:border-gray-600 shadow-inner' 
+                        : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:bg-primary-50/70 dark:hover:bg-gray-800/70 shadow-md';
+                    const textClass = isCompleted 
+                        ? 'text-gray-400 line-through italic' 
+                        : 'text-gray-800 dark:text-gray-200';
+                        
+                    const priorityIcon = this.getPriorityIcon(task.priority);
+                    const dueDateHtml = isCompleted ? '' : this.formatDueDate(task.dueDate); 
+                    const tagsHtml = this.createTagHtml(task.tags, isCompleted);
+                    
+                    const subtaskCount = task.subtasks ? task.subtasks.length : 0;
+                    const completedSubtasks = task.subtasks ? task.subtasks.filter(st => st.completed).length : 0;
+                    const subtaskHtml = subtaskCount > 0 
+                        ? `<span class="text-xs text-gray-500 dark:text-gray-400 flex items-center mt-1"><i class="fa-solid fa-list-check mr-1"></i> ${completedSubtasks}/${subtaskCount} Subtarefas</span>`
+                        : '';
+
+                    const listItem = document.createElement('li');
+                    listItem.className = `task-item flex flex-col md:flex-row items-start md:items-center justify-between p-4 rounded-xl border transition-all duration-300 ease-in-out ${isCompletedClass} ${dueSoonClass} animate-slide-in-up`;
+                    listItem.id = `task-${task.id}`;
+
+                    listItem.innerHTML = `
+                        <div class="flex items-start flex-grow space-x-3 mb-2 md:mb-0 w-full">
+                            <i class="${priorityIcon} w-4 h-4 mt-1" title="Prioridade: ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}"></i>
+                            <div class="flex flex-col flex-grow">
+                                <span class="task-text font-medium text-lg p-1 transition-all duration-200 ${textClass}">
+                                    ${this.highlightSearchTerm(task.text, this.searchInput.value.toLowerCase())}
+                                </span>
+                                <div class="flex flex-col md:flex-row md:items-center md:space-x-3">
+                                    ${dueDateHtml}
+                                    ${subtaskHtml}
+                                    ${tagsHtml}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 transition-all duration-200 ml-auto md:ml-0 flex-shrink-0">
+                             <button class="edit-btn text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 transition duration-150 focus:outline-none focus:ring-2 focus:ring-blue-300 rounded" data-task-id="${task.id}" title="Editar Tarefa (Título/Detalhes)">
+                                <i class="fa-solid fa-pen-to-square w-5 h-5"></i>
+                            </button>
+                            <button class="delete-btn text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 transition duration-150 focus:outline-none focus:ring-2 focus:ring-orange-300 rounded" data-task-id="${task.id}" title="Arquivar Tarefa">
+                                <i class="fa-solid fa-box-archive w-5 h-5"></i>
+                            </button>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" data-task-id="${task.id}" class="sr-only peer toggle-checkbox" ${isCompleted ? 'checked' : ''}>
+                                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none peer-focus:ring-2 focus-ring-primary-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
+                            </label>
+                        </div>
+                    `;
+                    this.taskList.appendChild(listItem);
+                });
+
+                this.saveTasks(); 
+                this.addDynamicListeners();
+            }
+
+            renderKanban() {
+                 const kanbanTasks = this.filterTasks(true).filter(t => !t.archived);
+                
+                document.querySelectorAll('.kanban-task-list').forEach(list => list.innerHTML = '');
+                
+                const cols = {
+                    'todo': document.querySelector('.kanban-task-list[data-status="todo"]'),
+                    'doing': document.querySelector('.kanban-task-list[data-status="doing"]'),
+                    'done': document.querySelector('.kanban-task-list[data-status="done"]')
+                };
+                
+                const counts = { todo: 0, doing: 0, done: 0 };
+
+                kanbanTasks.forEach(task => {
+                    const isOverdue = task.dueDate && (new Date(task.dueDate).getTime() < Date.now()) && task.status !== 'done';
+                    const isDueSoon = task.dueDate && (new Date(task.dueDate).getTime() - Date.now() < 24 * 60 * 60 * 1000 && new Date(task.dueDate).getTime() > Date.now());
+                    const dueSoonClass = (isDueSoon || isOverdue) ? 'task-due-soon' : '';
+
+                    const tagsHtml = this.createTagHtml(task.tags, task.status === 'done');
+                    const dueDateHtml = this.formatDueDate(task.dueDate).replace('Vence:', '').trim(); 
+                    
+                    const item = document.createElement('div');
+                    item.className = `kanban-item p-3 bg-white dark:bg-gray-800 rounded-lg shadow-md border-l-4 border-${task.priority === 'high' ? 'red' : task.priority === 'medium' ? 'orange' : 'emerald'}-500 cursor-pointer transition duration-200 hover:shadow-lg ${dueSoonClass}`;
+                    item.draggable = true;
+                    item.id = `kanban-task-${task.id}`;
+                    item.dataset.taskId = task.id;
+                    item.onclick = () => this.openTaskDetails(task.id);
+                    
+                    item.innerHTML = `
+                        <p class="font-medium text-gray-800 dark:text-gray-200 text-sm mb-1">${task.text}</p>
+                        <div class="flex flex-wrap items-center gap-1 mt-2 text-xs">
+                           ${tagsHtml}
+                           ${dueDateHtml ? `<span class="flex items-center text-gray-500 dark:text-gray-400"><i class="fa-solid fa-clock mr-1"></i> ${dueDateHtml}</span>` : ''}
+                        </div>
+                    `;
+                    
+                    if (cols[task.status]) {
+                        cols[task.status].appendChild(item);
+                        counts[task.status]++;
+                    }
+                });
+
+                document.querySelectorAll('.kanban-count').forEach(span => {
+                    span.textContent = counts[span.dataset.status];
+                });
+                
+                this.addKanbanDragListeners();
+            }
+
+            renderDashboard() {
+                const totalTasks = this.tasks.filter(t => !t.archived).length;
+                
+                const pendingTasks = this.tasks.filter(t => t.status !== 'done' && !t.archived);
+                const highPriorityPending = pendingTasks.filter(t => t.priority === 'high').length;
+
+                const today = new Date().toDateString();
+                const completedToday = this.tasks.filter(t => {
+                    if (t.status !== 'done' || t.archived) return false;
+                    const completionDate = new Date(t.timestamp).toDateString(); 
+                    return completionDate === today;
+                }).length;
+                
+                const priorityCounts = { high: 0, medium: 0, low: 0 };
+                pendingTasks.forEach(t => priorityCounts[t.priority]++);
+                const totalPending = pendingTasks.length;
+
+                const getPercentage = (count) => totalPending > 0 ? (count / totalPending) * 100 : 0;
+                
+                const highPct = getPercentage(priorityCounts.high);
+                const mediumPct = getPercentage(priorityCounts.medium);
+                const lowPct = getPercentage(priorityCounts.low);
+
+                const dueSoonList = document.getElementById('due-soon-list');
+                dueSoonList.innerHTML = '';
+                const dueSoonTasks = pendingTasks.filter(t => {
+                    if (!t.dueDate) return false;
+                    const dueTime = new Date(t.dueDate).getTime();
+                    const diff = dueTime - Date.now();
+                    return diff > 0 && diff <= 24 * 60 * 60 * 1000;
+                }).sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+
+                if (dueSoonTasks.length > 0) {
+                    dueSoonTasks.forEach(task => {
+                        const li = document.createElement('li');
+                        li.className = 'text-gray-900 dark:text-white text-sm p-2 rounded bg-yellow-100 dark:bg-gray-600 border-l-4 border-yellow-500 hover:bg-yellow-200 dark:hover:bg-gray-500 cursor-pointer transition';
+                        li.innerHTML = `
+                             <span class="font-semibold">${task.text}</span>
+                             <span class="float-right text-xs">${this.formatDueDate(task.dueDate).replace('Vence:', '')}</span>
+                        `;
+                        li.onclick = () => this.openTaskDetails(task.id);
+                        dueSoonList.appendChild(li);
+                    });
+                } else {
+                    dueSoonList.innerHTML = '<li class="text-gray-500 dark:text-gray-400 italic">Nenhuma tarefa vencendo nas próximas 24h.</li>';
+                }
+
+                document.getElementById('metric-total-tasks').textContent = totalTasks;
+                document.getElementById('metric-high-priority').textContent = highPriorityPending;
+                document.getElementById('metric-completed-today').textContent = completedToday;
+                
+                document.getElementById('chart-high').style.width = `${highPct}%`;
+                document.getElementById('chart-medium').style.width = `${mediumPct}%`;
+                document.getElementById('chart-low').style.width = `${lowPct}%`;
+
+                document.getElementById('chart-count-high').textContent = priorityCounts.high;
+                document.getElementById('chart-count-medium').textContent = priorityCounts.medium;
+                document.getElementById('chart-count-low').textContent = priorityCounts.low;
+            }
+
+            renderArchivedList() {
+                const archivedListEl = document.getElementById('archived-list');
+                const archivedTasks = this.tasks.filter(t => t.archived).sort((a, b) => b.timestamp - a.timestamp); 
+                
+                archivedListEl.innerHTML = '';
+
+                if (archivedTasks.length === 0) {
+                    archivedListEl.innerHTML = `<li class="text-center text-gray-500 dark:text-gray-400 py-10 italic">Nenhuma tarefa arquivada.</li>`;
+                    return;
+                }
+
+                archivedTasks.forEach(task => {
+                    const listItem = document.createElement('li');
+                    listItem.className = `flex flex-col md:flex-row items-start md:items-center justify-between p-4 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 shadow-sm transition-all duration-300 ease-in-out animate-slide-in-up`;
+                    listItem.id = `archived-task-${task.id}`;
+
+                    const textClass = task.status === 'done' ? 'text-gray-500 line-through italic' : 'text-gray-700 dark:text-gray-300';
+                    const archivedDate = new Date(task.timestamp).toLocaleDateString('pt-BR');
+
+                    listItem.innerHTML = `
+                        <div class="flex flex-col flex-grow space-y-1 w-full md:w-auto">
+                            <span class="font-medium text-lg ${textClass}">${task.text}</span>
+                            <div class="flex flex-wrap items-center gap-3 text-sm text-gray-400 dark:text-gray-500">
+                                <span class="flex items-center"><i class="fa-solid fa-calendar-alt mr-1"></i> Arquivada em: ${archivedDate}</span>
+                                <span class="flex items-center"><i class="fa-solid fa-flag mr-1"></i> Prioridade: ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 mt-3 md:mt-0 flex-shrink-0">
+                            <button class="restore-btn py-1 px-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm" data-task-id="${task.id}" title="Restaurar para a Lista Principal">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Restaurar
+                            </button>
+                            <button class="permanent-delete-btn py-1 px-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-300 text-sm" data-task-id="${task.id}" title="Excluir Permanentemente">
+                                <i class="fa-solid fa-xmark mr-1"></i> Excluir
+                            </button>
+                        </div>
+                    `;
+                    archivedListEl.appendChild(listItem);
+                });
+                
+                document.querySelectorAll('.restore-btn').forEach(btn => {
+                    btn.onclick = (e) => this.unarchiveTask(e.currentTarget.dataset.taskId);
+                });
+                document.querySelectorAll('.permanent-delete-btn').forEach(btn => {
+                    btn.onclick = (e) => this.deleteTask(e.currentTarget.dataset.taskId, true);
+                });
+            }
+
+            // --- FUNÇÕES DE UTILIDADE E AUXILIARES ---
+            getInitialDueDate(daysOffset) {
+                const date = new Date();
+                date.setDate(date.getDate() + daysOffset);
+                date.setHours(12, 0, 0, 0); 
+                return date.toISOString().slice(0, 16);
+            }
+
+            sortTasks(tasks) {
+                if (this.currentSort === 'newest') return tasks.sort((a, b) => b.timestamp - a.timestamp);
+                if (this.currentSort === 'oldest') return tasks.sort((a, b) => a.timestamp - b.timestamp);
+                if (this.currentSort === 'due-date') {
+                    return tasks.sort((a, b) => {
+                        const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+                        const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+                        return dateA - dateB;
+                    });
+                }
+                if (this.currentSort === 'a-z') return tasks.sort((a, b) => a.text.localeCompare(b.text));
+                if (this.currentSort === 'z-a') return tasks.sort((a, b) => b.text.localeCompare(a.text));
+                return tasks;
+            }
+
+            filterTasks(ignoreStatusFilter = false) {
+                const searchTerm = this.searchInput.value.toLowerCase();
+                const tagsFilter = this.tagSearchInput.value.toLowerCase().replace(/#/g, '').split(',').map(t => t.trim()).filter(t => t.length > 0);
+                const priorityFilter = this.priorityFilterEl.value;
+
+                return this.tasks.filter(task => {
+                    if (task.archived && this.currentView !== 'archived') return false; 
+                    if (!task.archived && this.currentView === 'archived') return false;
+
+                    if (searchTerm && !task.text.toLowerCase().includes(searchTerm) && !task.description.toLowerCase().includes(searchTerm)) return false;
+                    
+                    if (tagsFilter.length > 0) {
+                        const taskTags = task.tags || [];
+                        const matchesTag = tagsFilter.some(filterTag => taskTags.includes(filterTag));
+                        if (!matchesTag) return false;
+                    }
+
+                    if (!ignoreStatusFilter) {
+                        if (this.currentView === 'list' || this.currentView === 'archived') {
+                            if (this.currentFilter === 'completed') return task.status === 'done';
+                            if (this.currentFilter === 'pending') return task.status !== 'done';
+                        }
+                    }
+                    
+                    if (priorityFilter !== 'all' && task.priority !== priorityFilter) return false;
+                    
+                    return true;
+                });
+            }
+
+            setFilter(e, silent = false) {
+                const filter = e.currentTarget.dataset.filter;
+                this.currentFilter = filter;
+                this.saveAppState(); 
+
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.remove('bg-primary-500', 'text-white', 'shadow-lg');
+                    btn.classList.add('bg-gray-100', 'text-gray-600', 'dark:bg-gray-700', 'dark:text-gray-300', 'shadow-md');
+                });
+                
+                e.currentTarget.classList.add('bg-primary-500', 'text-white', 'shadow-lg');
+                e.currentTarget.classList.remove('bg-gray-100', 'text-gray-600', 'dark:bg-gray-700', 'dark:text-gray-300', 'shadow-md');
+
+                if (!silent) this.render();
+            }
+
+            updateFilterCounts() {
+                const allTasks = this.tasks.filter(t => !t.archived);
+                const completedCount = allTasks.filter(t => t.status === 'done').length;
+                const pendingCount = allTasks.filter(t => t.status !== 'done').length;
+
+                document.getElementById('count-all').textContent = allTasks.length;
+                document.getElementById('count-completed').textContent = completedCount;
+                document.getElementById('count-pending').textContent = pendingCount;
+            }
+
+            updateFilterButtonsStyle() {
+                 document.querySelectorAll('.filter-btn').forEach(btn => {
+                     btn.classList.remove('bg-primary-500', 'text-white', 'shadow-lg');
+                     btn.classList.add('bg-gray-100', 'text-gray-600', 'dark:bg-gray-700', 'dark:text-gray-300', 'shadow-md');
+                 });
+                 
+                 const activeBtn = document.querySelector(`.filter-btn[data-filter="${this.currentFilter}"]`);
+                 if (activeBtn) {
+                     activeBtn.classList.add('bg-primary-500', 'text-white', 'shadow-lg');
+                     activeBtn.classList.remove('bg-gray-100', 'text-gray-600', 'dark:bg-gray-700', 'dark:text-gray-300', 'shadow-md');
+                 }
+            }
+
+            updateTaskProgress() {
+                const allTasks = this.tasks.filter(t => !t.archived);
+                const completedTasks = allTasks.filter(t => t.completed).length;
+                const totalTasks = allTasks.length;
+
+                const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                
+                const radius = 16;
+                const circumference = 2 * Math.PI * radius;
+                const offset = circumference - (progress / 100) * circumference;
+
+                document.getElementById('progress-circle').style.strokeDashoffset = offset;
+                document.getElementById('progress-text').textContent = `${progress}%`;
+            }
+
+            updateSidebarUI() {
+                const total = this.tasks.filter(t => !t.archived).length; 
+                const archivedCount = this.tasks.filter(t => t.archived).length;
+                
+                document.getElementById('sidebar-total-tasks').textContent = total;
+                document.getElementById('archived-count').textContent = archivedCount;
+
+                if (this.userData) {
+                    document.getElementById('logged-username').textContent = this.userData.displayName || this.currentUser;
+                    document.getElementById('profile-initial').textContent = (this.userData.displayName || this.currentUser).charAt(0).toUpperCase();
+                    document.getElementById('profile-bio').textContent = this.userData.bio || 'Gerenciando minha vida com o EsToDoList!';
+                    
+                    const date = new Date(this.userData.memberSince).toLocaleDateString('pt-BR');
+                    document.getElementById('sidebar-member-since').textContent = date;
+                }
+                
+                document.getElementById('profile-photo-container').style.backgroundColor = `var(--primary-color-500)`;
+            }
+
+            updateDateTime() {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                document.getElementById('current-datetime').textContent = now.toLocaleDateString('pt-BR', options);
+            }
+            
+            formatDueDate(dateString) {
+                if (!dateString) return '';
+                const date = new Date(dateString);
+                const now = new Date();
+                const diffTime = date.getTime() - now.getTime();
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                let dateStr = date.toLocaleDateString('pt-BR');
+                const timeStr = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                
+                if (diffDays === 0) dateStr = 'Hoje';
+                else if (diffDays === 1) dateStr = 'Amanhã';
+                else if (diffDays === -1) dateStr = 'Ontem';
+                else if (diffDays > 1 && diffDays <= 7) dateStr = `Em ${diffDays} dias`;
+                else if (diffDays < -1) dateStr = 'Atrasado';
+
+                const isOverdue = diffTime < 0;
+                const overdueClass = isOverdue ? 'text-red-500 font-bold' : 'text-gray-500 dark:text-gray-400';
+
+                return `<span class="flex items-center text-xs ${overdueClass}"><i class="fa-solid fa-clock w-3 h-3 mr-1"></i> Vence: ${dateStr}${dateStr !== 'Atrasado' && diffTime > 0 ? ` às ${timeStr}` : ''}</span>`;
+            }
+
+            getPriorityIcon(priority) {
+                if (priority === 'high') return 'fa-solid fa-triangle-exclamation priority-high';
+                if (priority === 'medium') return 'fa-solid fa-square priority-medium';
+                return 'fa-solid fa-square priority-low';
+            }
+
+            createTagHtml(tags, isCompleted) {
+                if (!tags || tags.length === 0) return '';
+                const baseClass = isCompleted ? 'bg-gray-200 text-gray-500' : 'bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-200';
+                return tags.map(tag => `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium ${baseClass}">#${tag}</span>`).join('');
+            }
+
+            highlightSearchTerm(text, term) {
+                if (!term) return text;
+                const regex = new RegExp(`(${term})`, 'gi');
+                return text.replace(regex, '<span class="bg-yellow-300 dark:bg-yellow-600 font-bold">$1</span>');
+            }
+
+            openTaskDetails(taskId) {
+                const task = this.tasks.find(t => t.id === parseInt(taskId));
+                if (!task) return;
+
+                document.getElementById('details-task-id').value = task.id;
+                document.getElementById('details-title').querySelector('span').textContent = task.text;
+                document.getElementById('details-description').textContent = task.description || 'Nenhuma descrição fornecida.';
+                
+                const priorityDisplay = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+                document.getElementById('details-priority').innerHTML = `<i class="fa-solid fa-flag w-4 h-4 mr-1 ${this.getPriorityIcon(task.priority).split(' ')[2]}"></i> Prioridade: ${priorityDisplay}`;
+                
+                const dueDateDisplay = task.dueDate 
+                    ? new Date(task.dueDate).toLocaleDateString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })
+                    : 'Não definido';
+                document.getElementById('details-due-date-display').innerHTML = `<i class="fa-solid fa-calendar-alt w-4 h-4 mr-1"></i> Vence em: ${dueDateDisplay}`;
+                
+                document.getElementById('details-tags').innerHTML = this.createTagHtml(task.tags, task.completed);
+                
+                this.renderSubtasks(task);
+                openModal(this.taskDetailsModal, document.getElementById('details-form'));
+            }
+
+            renderSubtasks(task) {
+                const listEl = document.getElementById('subtasks-list');
+                listEl.innerHTML = '';
+                
+                if (task.subtasks.length === 0) {
+                    listEl.innerHTML = '<p id="no-subtasks" class="text-center text-gray-500 dark:text-gray-400 italic">Nenhuma subtarefa adicionada.</p>';
+                    return;
+                }
+                
+                task.subtasks.forEach(subtask => {
+                    const li = document.createElement('div');
+                    li.className = `flex items-center justify-between p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition ${subtask.completed ? 'opacity-60 line-through' : ''}`;
+                    li.innerHTML = `
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" data-task-id="${task.id}" data-subtask-id="${subtask.id}" class="subtask-checkbox w-4 h-4 text-primary-500 bg-gray-100 border-gray-300 rounded focus:ring-primary-500" ${subtask.completed ? 'checked' : ''}>
+                            <span class="text-sm text-gray-900 dark:text-gray-200">${subtask.text}</span>
+                        </label>
+                        `;
+                    listEl.appendChild(li);
+                });
+                
+                document.querySelectorAll('.subtask-checkbox').forEach(checkbox => {
+                    checkbox.onchange = (e) => this.toggleSubtaskStatus(e.target.dataset.taskId, e.target.dataset.subtask-id);
+                });
+            }
+
+            // --- KANBAN DRAG & DROP ---
+            addKanbanDragListeners() {
+                const items = document.querySelectorAll('.kanban-item');
+                const cols = document.querySelectorAll('.kanban-col');
+
+                items.forEach(item => {
+                    item.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', e.target.dataset.taskId);
+                        e.target.classList.add('dragging');
+                    });
+                    item.addEventListener('dragend', (e) => {
+                        e.target.classList.remove('dragging');
+                    });
+                });
+
+                cols.forEach(col => {
+                    col.addEventListener('dragover', (e) => {
+                        e.preventDefault(); 
+                        col.querySelector('.kanban-task-list').classList.add('border-2', 'border-primary-500', 'border-dashed');
+                    });
+                    
+                    col.addEventListener('dragleave', (e) => {
+                        col.querySelector('.kanban-task-list').classList.remove('border-2', 'border-primary-500', 'border-dashed');
+                    });
+
+                    col.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        col.querySelector('.kanban-task-list').classList.remove('border-2', 'border-primary-500', 'border-dashed');
+
+                        const taskId = e.dataTransfer.getData('text/plain');
+                        const task = this.tasks.find(t => t.id === parseInt(taskId));
+                        const newStatus = col.querySelector('.kanban-task-list').dataset.status;
+
+                        if (task && newStatus) {
+                            task.status = newStatus;
+                            task.completed = newStatus === 'done';
+                            task.timestamp = Date.now();
+                            this.saveTasks();
+                            this.renderKanban(); 
+                        }
+                    });
+                });
+            }
+
+            // --- ALERTA DE VENCIMENTO ---
+            checkDueDates() {
+                if (!this.tasks || !this.currentUser) return;
+                
+                const now = Date.now();
+                const twentyFourHours = 24 * 60 * 60 * 1000;
+
+                this.tasks.forEach(task => {
+                    const taskId = task.id;
+                    const taskElement = document.getElementById(`task-${taskId}`);
+                    
+                    if (!task.dueDate) {
+                        if (taskElement) taskElement.classList.remove('task-due-soon');
+                        return;
+                    }
+
+                    const dueTime = new Date(task.dueDate).getTime();
+                    const diff = dueTime - now;
+                    const isDueSoon = diff > 0 && diff <= twentyFourHours;
+                    const isOverdue = diff < 0 && !task.completed && !task.archived;
+
+                    if (isDueSoon && !this.checkedDueDates[taskId] && !task.completed && !task.archived) {
+                        showNotification(`⚠️ Tarefa "${task.text}" vence em breve!`, false);
+                        this.checkedDueDates[taskId] = true;
+                    } 
+                    
+                    if (isOverdue && !this.checkedDueDates[`overdue-${taskId}`]) {
+                         showNotification(`⏰ Tarefa "${task.text}" está atrasada!`, false);
+                         this.checkedDueDates[`overdue-${taskId}`] = true;
+                    }
+                    
+                    if (taskElement) {
+                        if (isDueSoon || isOverdue) {
+                            taskElement.classList.add('task-due-soon');
+                        } else {
+                            taskElement.classList.remove('task-due-soon');
+                        }
+                    }
+                });
+                
+                if (this.currentView === 'list' || this.currentView === 'kanban') {
+                    this.render(); 
+                }
+            }
+
+
+            // --- LISTENERS DINÂMICOS E DE INICIALIZAÇÃO ---
+            addDynamicListeners() {
+                this.taskList.querySelectorAll('.toggle-checkbox').forEach(checkbox => {
+                    checkbox.onchange = (e) => this.toggleTaskStatus(e.target.dataset.taskId);
+                });
+                this.taskList.querySelectorAll('.delete-btn').forEach(button => {
+                    button.onclick = (e) => {
+                        e.stopPropagation();
+                        this.archiveTask(e.currentTarget.dataset.taskId);
+                    }
+                });
+                 this.taskList.querySelectorAll('.edit-btn').forEach(button => {
+                    button.onclick = (e) => {
+                         e.stopPropagation(); 
+                         this.startEditTask(e.currentTarget.dataset.taskId);
+                    };
+                });
+                this.taskList.querySelectorAll('.task-item').forEach(item => {
+                    item.onclick = (e) => {
+                         if (e.target.closest('.delete-btn') || e.target.closest('.toggle-checkbox') || e.target.closest('.edit-btn')) return;
+                         this.openTaskDetails(item.id.replace('task-', ''));
+                    };
+                });
+            }
+
+            initListeners() {
+                // AUTENTICAÇÃO
+                document.getElementById('login-form').addEventListener('submit', this.handleLogin.bind(this));
+                document.getElementById('register-form').addEventListener('submit', this.handleRegister.bind(this));
+                document.getElementById('show-register-btn').addEventListener('click', () => this.switchAuthView(true));
+                document.getElementById('show-login-btn').addEventListener('click', () => this.switchAuthView(false));
+                document.getElementById('logout-btn').addEventListener('click', this.handleLogout.bind(this));
+                
+                // PERFIL
+                document.getElementById('edit-profile-btn').addEventListener('click', this.openProfileModal.bind(this));
+                document.getElementById('profile-form').addEventListener('submit', this.handleProfileUpdate.bind(this));
+                document.getElementById('close-profile-modal-btn').addEventListener('click', () => closeModal(this.profileModal, document.getElementById('profile-form')));
+
+                // VISUALIZAÇÃO E ARQUIVAMENTO
+                document.getElementById('toggle-dashboard-view').addEventListener('click', () => this.toggleView('dashboard'));
+                document.getElementById('toggle-list-view').addEventListener('click', () => this.toggleView('list'));
+                document.getElementById('toggle-kanban-view').addEventListener('click', () => this.toggleView('kanban'));
+                document.getElementById('open-archived-btn').addEventListener('click', () => this.toggleView('archived'));
+                document.getElementById('close-archived-btn').addEventListener('click', () => this.toggleView('list'));
+                document.getElementById('permanent-delete-all-btn').addEventListener('click', this.permanentDeleteAllArchived.bind(this));
+                
+                // FILTROS E BUSCA
+                document.querySelectorAll('.filter-btn').forEach(button => {
+                    button.addEventListener('click', this.setFilter.bind(this));
+                });
+                this.searchInput.addEventListener('input', this.render.bind(this));
+                this.tagSearchInput.addEventListener('input', () => {
+                    this.saveAppState();
+                    this.render();
+                });
+                this.priorityFilterEl.addEventListener('change', () => {
+                    this.saveAppState();
+                    this.render();
+                });
+                this.sortFilterEl.addEventListener('change', (e) => {
+                    this.currentSort = e.target.value;
+                    this.saveAppState();
+                    this.render();
+                });
+                
+                // AÇÕES GLOBAIS E MODAIS
+                this.darkModeToggle.addEventListener('click', this.toggleDarkMode.bind(this));
+                document.getElementById('clear-all-btn').addEventListener('click', this.clearAllTasks.bind(this));
+                document.getElementById('task-form').addEventListener('submit', this.addTask.bind(this));
+                document.getElementById('edit-form').addEventListener('submit', this.saveEditTask.bind(this));
+                document.getElementById('fab-add-task').addEventListener('click', () => openModal(this.addTaskModal, this.taskForm));
+                document.getElementById('close-modal-btn').addEventListener('click', () => closeModal(this.addTaskModal, this.taskForm));
+                document.getElementById('close-edit-modal-btn').addEventListener('click', () => closeModal(this.editTaskModal, document.getElementById('edit-form')));
+                document.getElementById('close-details-modal-btn').addEventListener('click', () => closeModal(this.taskDetailsModal, document.getElementById('details-form')));
+                document.getElementById('edit-task-btn').addEventListener('click', (e) => this.startEditTask(document.getElementById('details-task-id').value));
+                document.getElementById('add-subtask-form').addEventListener('submit', this.addSubtask.bind(this));
+
+                // Configuração de tema (exemplo - comente/remova se não for usar a troca)
+                // this.setTheme('blue');
+            }
+        }
+
+        const app = new AppManager();
+    </script>
+</body>
+</html>
